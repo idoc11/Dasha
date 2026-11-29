@@ -1,0 +1,71 @@
+@startuml
+!include common.iuml
+skinparam classAttributeIconSize 0
+hide circle
+skinparam legendBackgroundColor white
+skinparam legendBorderColor black
+skinparam classBackgroundColor white
+skinparam classFontStyle bold
+skinparam nodesep 40
+skinparam ranksep 60
+hide empty members
+
+
+class ChartBox <<Control>> {
+  - _values : double[]
+  - _limit : double
+  + SetData(title, values, labels, bars, limit, step) : void
+  # OnPaint(e) : void
+}
+class SimParams {
+  + PerDay : int
+  + PeakK : double
+  + ServiceMin : double
+  + Windows : int
+  + OpenHour, CloseHour : int
+  + PrivilegedPct, AppointmentPct, NoShowPct : double
+  + NormMin : double
+  + Dist : ServiceDist
+  + Seed : int
+  + Stress : bool
+  + Runs : int
+}
+class SimResult {
+  + Total, Served, NoShow : double
+  + MeanWait, P95Wait, MaxWait : double
+  + OkShare : double
+  + DaysOkPct : double
+  + HAvg, HUtil, Queue : double[]
+}
+class Simulator <<static>> {
+  + {static} HourWeights(hours, k) : double[]
+  + {static} Run(p, rnd) : SimResult
+  + {static} RunMany(p, runs, baseSeed, target) : SimResult
+  - {static} Average(list, target) : SimResult
+}
+class Ticket {
+  + Arrival : double
+  + Priority : int
+  + Service : double
+  + NoShow : bool
+  + Start : double
+}
+enum ServiceDist {
+  Exponential
+  Erlang2
+  Constant
+}
+Simulator ..> SimResult : создаёт
+Simulator "1" *-- "0..*" Ticket : моделирует
+Simulator ..> SimParams : получает
+SimParams --> ServiceDist
+legend right
+  <b>Обозначения</b>
+  + открытый, - закрытый, # защищённый член класса
+  подчёркнуто – статический метод
+  <<Form>>, <<Control>> – наследник класса Windows Forms
+  ——▷ ассоциация; - - -▷ зависимость (использует)
+  ◆—— композиция (часть не существует без целого)
+  1, 2, 0..* – кратность связи
+endlegend
+@enduml
