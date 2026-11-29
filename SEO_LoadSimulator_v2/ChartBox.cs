@@ -127,8 +127,11 @@ namespace SEO_LoadSimulator
                 for (int i = 0; i < n; i++)
                 {
                     float h = (float)(_values[i] / max) * plot.Height;
+                    // столбец выше норматива выделяется красным
+                    bool over =
+                        !double.IsNaN(_limit) && _values[i] > _limit;
                     g.FillRectangle(
-                        Brushes.SteelBlue,
+                        over ? Brushes.IndianRed : Brushes.SteelBlue,
                         plot.Left + i * step + (step - bw) / 2,
                         plot.Bottom - h,
                         bw,
