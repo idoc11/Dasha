@@ -1,0 +1,12 @@
+file,function,NLOC,CCN,params,n1,n2,N1,N2,V,D,E,B,MI
+src/Validator.cpp,Validator::check,7,5,1,17,11,32,17,235.6,13.1,3094,0.079,64
+src/Application.cpp,Application::run,14,3,2,19,23,57,38,512.3,15.7,8040,0.171,56
+src/Application.cpp,Application::modeName,3,3,1,10,10,14,12,112.4,6.0,674,0.037,75
+src/DataProcessor.cpp,DataProcessor::process,17,7,2,24,14,60,34,493.3,29.1,14376,0.164,53
+src/main.cpp,main,10,3,0,13,15,56,40,461.5,17.3,7999,0.154,59
+src/Reporter.cpp,Reporter::report,8,4,2,15,15,49,33,402.4,16.5,6639,0.134,62
+refactored/DataProcessor.cpp,sumOfAbs,5,2,1,14,8,22,13,156.1,11.4,1775,0.052,69
+refactored/DataProcessor.cpp,sumOfSquares,5,2,1,15,7,21,12,147.2,12.9,1892,0.049,69
+refactored/DataProcessor.cpp,firstValue,3,1,1,11,5,12,6,72.0,6.6,475,0.024,76
+refactored/DataProcessor.cpp,DataProcessor::process,5,4,2,22,14,33,22,284.3,17.3,4915,0.095,67
+refactored/Reporter.cpp,Reporter::report,5,3,2,18,16,31,25,284.9,14.1,4006,0.095,67

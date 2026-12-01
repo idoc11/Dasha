@@ -1,0 +1,11 @@
+7,5,55,1,7,"Validator::check@3-9@src/Validator.cpp","src/Validator.cpp","Validator::check","Validator::check( const std :: vector<double> & data)",3,9
+14,3,109,2,14,"Application::run@4-17@src/Application.cpp","src/Application.cpp","Application::run","Application::run( const std :: vector<double> & data , int mode)",4,17
+3,3,25,1,3,"Application::modeName@19-21@src/Application.cpp","src/Application.cpp","Application::modeName","Application::modeName( int mode) const",19,21
+17,7,109,2,17,"DataProcessor::process@4-20@src/DataProcessor.cpp","src/DataProcessor.cpp","DataProcessor::process","DataProcessor::process( const std :: vector<double> & data , int mode)",4,20
+10,3,102,0,10,"main@3-12@src/main.cpp","src/main.cpp","main","main()",3,12
+8,4,96,2,8,"Reporter::report@4-11@src/Reporter.cpp","src/Reporter.cpp","Reporter::report","Reporter::report( const std :: string & msg , int level)",4,11
+5,2,38,1,5,"sumOfAbs@9-13@refactored/DataProcessor.cpp","refactored/DataProcessor.cpp","sumOfAbs","sumOfAbs( const std :: vector<double> & data)",9,13
+5,2,35,1,5,"sumOfSquares@15-19@refactored/DataProcessor.cpp","refactored/DataProcessor.cpp","sumOfSquares","sumOfSquares( const std :: vector<double> & data)",15,19
+3,1,20,1,3,"firstValue@21-23@refactored/DataProcessor.cpp","refactored/DataProcessor.cpp","firstValue","firstValue( const std :: vector<double> & data)",21,23
+5,4,62,2,5,"DataProcessor::process@30-34@refactored/DataProcessor.cpp","refactored/DataProcessor.cpp","DataProcessor::process","DataProcessor::process( const std :: vector<double> & data , int mode)",30,34
+5,3,63,2,5,"Reporter::report@20-24@refactored/Reporter.cpp","refactored/Reporter.cpp","Reporter::report","Reporter::report( const std :: string & msg , int level)",20,24

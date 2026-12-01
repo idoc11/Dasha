@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа: Измерение характеристик кода в Visual Studio и Eclipse (C++)</title>
+    <style>
+        :root {
+            --primary: #1a5276;
+            --primary-light: #2980b9;
+            --accent: #e67e22;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --border: #dee2e6;
+            --text: #212529;
+            --text-muted: #6c757d;
+            --code-bg: #f4f4f4;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: #fff;
+            padding: 40px 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        header h1 {
+            font-size: 1.9em;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        header p {
+            font-size: 1.05em;
+            opacity: 0.95;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--accent);
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        section {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--border);
+        }
+
+        h2 {
+            color: var(--primary);
+            font-size: 1.5em;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-light);
+        }
+
+        h3 {
+            color: var(--primary-light);
+            font-size: 1.2em;
+            margin: 22px 0 12px;
+        }
+
+        h4 {
+            color: var(--text);
+            font-size: 1.05em;
+            margin: 16px 0 8px;
+        }
+
+        p {
+            margin-bottom: 12px;
+        }
+
+        ul, ol {
+            margin: 10px 0 15px 25px;
+        }
+
+        li {
+            margin-bottom: 7px;
+        }
+
+        .note {
+            background: #fff3cd;
+            border-left: 5px solid var(--warning);
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin: 18px 0;
+            font-size: 0.95em;
+        }
+
+        .note strong {
+            color: #856404;
+        }
+
+        .info {
+            background: #d1ecf1;
+            border-left: 5px solid #17a2b8;
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin: 18px 0;
+            font-size: 0.95em;
+        }
+
+        .success-box {
+            background: #d4edda;
+            border-left: 5px solid var(--success);
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin: 18px 0;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px 20px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.55;
+            margin: 15px 0;
+        }
+
+        code {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background: #eef1f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #c0392b;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: var(--text);
+        }
+
+        .code-keyword { color: #0033cc; font-weight: 600; }
+        .code-type    { color: #008080; }
+        .code-string  { color: #c0392b; }
+        .code-comment { color: #6a9955; font-style: italic; }
+        .code-func    { color: #795e26; }
+        .code-num     { color: #098658; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 18px 0;
+            font-size: 0.92em;
+        }
+
+        table th {
+            background: var(--primary);
+            color: #fff;
+            padding: 11px 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        table tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        table tbody tr:hover {
+            background: #e8f0fe;
+        }
+
+        .task-block {
+            background: #eaf2f8;
+            border: 1px solid #aed6f1;
+            border-radius: 8px;
+            padding: 20px 25px;
+            margin: 18px 0;
+        }
+
+        .task-block h4 {
+            color: var(--primary);
+            margin-top: 0;
+        }
+
+        .variant {
+            background: #fef9e7;
+            border: 1px solid #f9e79f;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 12px 0;
+        }
+
+        .variant strong {
+            color: #b7950b;
+        }
+
+        .criteria-list {
+            list-style: none;
+            margin-left: 0;
+            padding: 0;
+        }
+
+        .criteria-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .criteria-list .weight {
+            background: var(--primary-light);
+            color: #fff;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+
+        .question-list {
+            counter-reset: q;
+            list-style: none;
+            margin-left: 0;
+            padding: 0;
+        }
+
+        .question-list li {
+            counter-increment: q;
+            position: relative;
+            padding: 12px 15px 12px 55px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .question-list li::before {
+            content: "?" counter(q);
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--accent);
+            color: #fff;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85em;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--text-muted);
+            font-size: 0.9em;
+            border-top: 1px solid var(--border);
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 25px 20px; }
+            header h1 { font-size: 1.4em; }
+            section { padding: 20px; }
+            table { font-size: 0.82em; }
+            table th, table td { padding: 7px 8px; }
+        }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            section { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+            header { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ==================== ШАПКА ==================== -->
+    <header>
+        <h1>Лабораторная работа</h1>
+        <p><strong>Применение технологии измерения характеристик кода в различных средах разработки (Visual Studio, Eclipse, C++)</strong></p>
+        <span class="badge">2–3 курс · C++ · Статический анализ</span>
+    </header>
+
+    <!-- ==================== 1. ЦЕЛЬ ==================== -->
+    <section>
+        <h2>1. Цель работы</h2>
+        <p>Получить практические навыки измерения статических характеристик C++-кода с помощью инструментов, доступных в средах Visual Studio и Eclipse, научиться интерпретировать метрики для оценки сложности и поддерживаемости кода, а также сравнивать возможности различных IDE.</p>
+    </section>
+
+    <!-- ==================== 2. ЗАДАЧИ ==================== -->
+    <section>
+        <h2>2. Задачи</h2>
+        <ol>
+            <li>Изучить основные метрики кода (LOC, цикломатическая сложность, метрики Холстеда, связность/сцепление, индекс сопровождаемости).</li>
+            <li>Освоить способы вызова инструментов измерения метрик в Visual Studio и Eclipse применительно к проектам на C++.</li>
+            <li>Провести измерение метрик для предложенного фрагмента кода (или собственного проекта) в обеих средах.</li>
+            <li>Сравнить полученные значения и оценить, насколько инструменты разных IDE дают согласованные результаты.</li>
+            <li>На основе метрик выявить «проблемные» методы/классы и предложить направления рефакторинга.</li>
+        </ol>
+    </section>
+
+    <!-- ==================== 3. ПО ==================== -->
+    <section>
+        <h2>3. Оборудование и программное обеспечение</h2>
+        <ul>
+            <li>Персональный компьютер (ОС Windows/Linux) с установленными:
+                <ul>
+                    <li><strong>Visual Studio</strong> (2019/2022/2026) с рабочей нагрузкой «Разработка классических приложений на C++».</li>
+                    <li><strong>Eclipse IDE for C/C++ Developers</strong> (версия 2023-09 или новее).</li>
+                </ul>
+            </li>
+            <li>Для Visual Studio (из-за отсутствия встроенной поддержки метрик для native C++):
+                <ul>
+                    <li>плагин <strong>CppDepend</strong> (или <strong>Parasoft C++test</strong>) либо использование внешней утилиты, интегрируемой в VS.</li>
+                </ul>
+            </li>
+            <li>Для Eclipse:
+                <ul>
+                    <li>плагин <strong>Metriculator</strong> (устанавливается через Eclipse Marketplace: <code>http://metriculator.ideadapt.net</code> или из маркетплейса);</li>
+                    <li>альтернативно — плагин <strong>CodeMR</strong> (поддерживает C++ через CDT) или <strong>CppDepend for Eclipse</strong>.</li>
+                </ul>
+            </li>
+            <li>Исходный код для анализа (предоставляется преподавателем или выбирается студентом).</li>
+        </ul>
+
+        <div class="note">
+            <strong>⚠ Важно:</strong> Встроенная функция Visual Studio «Calculate Code Metrics» (<code>Analyze → Calculate Code Metrics</code>) <strong>не поддерживает проекты на native C++</strong>. При попытке её вызова для C++-проекта появляется сообщение о неподдерживаемом типе проекта. Поэтому в данной работе для Visual Studio используются сторонние плагины (CppDepend / Parasoft C++test), которые предоставляют аналогичные метрики для C++.
+        </div>
+    </section>
+
+    <!-- ==================== 4. ТЕОРИЯ ==================== -->
+    <section>
+        <h2>4. Краткие теоретические сведения</h2>
+
+        <h3>4.1. Основные метрики кода</h3>
+        <ul>
+            <li><strong>LOC (Lines of Code)</strong> — количество строк кода; простейшая метрика размера, но малопоказательна в отрыве от других.</li>
+            <li><strong>Цикломатическая сложность (Cyclomatic Complexity, McCabe)</strong> — измеряет структурную сложность кода через количество линейно независимых путей в графе потока управления. Рассчитывается как <code>V(G) = E – N + 2P</code> (для одного компонента связности). Высокая сложность (&gt;10 для метода) сигнализирует о трудностях тестирования и сопровождения.</li>
+            <li><strong>Метрики Холстеда</strong> (Halstead metrics) — оценивают лексическую сложность программы на основе подсчёта уникальных и общих операторов и операндов. Позволяют оценить объём программы, потенциальные ошибки и трудоёмкость.</li>
+            <li><strong>Связность (Cohesion) и сцепление (Coupling)</strong> — характеристики объектно-ориентированного дизайна. Низкая связность классов (LCOM) и высокое сцепление (coupling) указывают на проблемы модульности.</li>
+            <li><strong>Индекс сопровождаемости (Maintainability Index, MI)</strong> — интегральная метрика от 0 до 100, учитывающая объём кода, цикломатическую сложность и количество строк. Более высокие значения означают лучшую поддерживаемость.</li>
+        </ul>
+
+        <h3>4.2. Инструменты измерения в средах разработки</h3>
+        <ul>
+            <li><strong>Visual Studio (C++)</strong>: нативная функция <code>Calculate Code Metrics</code> для C++ недоступна. Используются плагины:
+                <ul>
+                    <li><strong>CppDepend</strong> — предоставляет цикломатическую сложность, LCOM, сцепление (Ce/Ca), индекс сопровождаемости и более 80 метрик; интегрируется в Visual Studio и Eclipse.</li>
+                    <li><strong>Parasoft C++test</strong> — коммерческий инструмент, также рассчитывает метрики сложности и сопровождаемости.</li>
+                </ul>
+            </li>
+            <li><strong>Eclipse (C++)</strong>: после установки CDT и плагина <strong>Metriculator</strong> доступны метрики McCabe Complexity, Logical Lines of Code, Number of Params, Efferent Coupling, Number of Members и др. Плагин <strong>CodeMR</strong> поддерживает C++ и предоставляет визуализацию метрик (связность, сцепление, сложность). <strong>CppDepend</strong> также может быть установлен как плагин Eclipse.</li>
+        </ul>
+    </section>
+
+    <!-- ==================== 5. ЗАДАНИЕ ==================== -->
+    <section>
+        <h2>5. Задание на лабораторную работу</h2>
+
+        <h3>5.1. Подготовительный этап</h3>
+        <ol>
+            <li>Установите необходимые плагины:
+                <ul>
+                    <li>В Visual Studio: установите <strong>CppDepend</strong> (пробная версия или Community Edition) или <strong>Parasoft C++test</strong> (если предоставлен вузом).</li>
+                    <li>В Eclipse: установите <strong>Metriculator</strong> через <code>Help → Eclipse Marketplace…</code> (поиск «Metriculator») или через Update Site <code>http://metriculator.ideadapt.net</code>. При необходимости установите <strong>CodeMR</strong>.</li>
+                </ul>
+            </li>
+            <li>Создайте (или импортируйте) C++-проект в каждой IDE. Проект должен содержать не менее 3–4 классов с методами, включающими ветвления и циклы. Можно использовать следующий фрагмент (пример):</li>
+        </ol>
+
+<pre><code><span class="code-comment">#include &lt;iostream&gt;</span>
+<span class="code-comment">#include &lt;vector&gt;</span>
+<span class="code-comment">#include &lt;stdexcept&gt;</span>
+
+<span class="code-keyword">class</span> <span class="code-type">DataProcessor</span> {
+<span class="code-keyword">public</span>:
+    <span class="code-type">double</span> <span class="code-func">process</span>(<span class="code-keyword">const</span> std::vector&lt;<span class="code-type">double</span>&gt;&amp; data, <span class="code-type">int</span> mode) {
+        <span class="code-keyword">if</span> (data.empty()) <span class="code-keyword">throw</span> std::invalid_argument(<span class="code-string">"empty data"</span>);
+        <span class="code-type">double</span> result = <span class="code-num">0.0</span>;
+        <span class="code-keyword">if</span> (mode == <span class="code-num">0</span>) {
+            <span class="code-keyword">for</span> (<span class="code-type">double</span> v : data) {
+                <span class="code-keyword">if</span> (v &gt; <span class="code-num">0</span>) result += v;
+                <span class="code-keyword">else</span> result -= v;
+            }
+        } <span class="code-keyword">else if</span> (mode == <span class="code-num">1</span>) {
+            <span class="code-keyword">for</span> (<span class="code-type">double</span> v : data) {
+                result += v * v;
+            }
+        } <span class="code-keyword">else</span> {
+            result = data[<span class="code-num">0</span>];
+        }
+        <span class="code-keyword">return</span> result;
+    }
+};
+
+<span class="code-keyword">class</span> <span class="code-type">Validator</span> {
+<span class="code-keyword">public</span>:
+    <span class="code-type">bool</span> <span class="code-func">check</span>(<span class="code-keyword">const</span> std::vector&lt;<span class="code-type">double</span>&gt;&amp; data) {
+        <span class="code-keyword">if</span> (data.size() &gt; <span class="code-num">1000</span>) <span class="code-keyword">return</span> <span class="code-keyword">false</span>;
+        <span class="code-keyword">for</span> (<span class="code-type">double</span> v : data) {
+            <span class="code-keyword">if</span> (v &lt; <span class="code-num">-1e6</span> || v &gt; <span class="code-num">1e6</span>) <span class="code-keyword">return</span> <span class="code-keyword">false</span>;
+        }
+        <span class="code-keyword">return</span> <span class="code-keyword">true</span>;
+    }
+};
+
+<span class="code-keyword">class</span> <span class="code-type">Reporter</span> {
+<span class="code-keyword">public</span>:
+    <span class="code-type">void</span> <span class="code-func">report</span>(<span class="code-keyword">const</span> std::string&amp; msg, <span class="code-type">int</span> level) {
+        <span class="code-keyword">switch</span> (level) {
+            <span class="code-keyword">case</span> <span class="code-num">0</span>: std::cout &lt;&lt; <span class="code-string">"[INFO] "</span> &lt;&lt; msg &lt;&lt; std::endl; <span class="code-keyword">break</span>;
+            <span class="code-keyword">case</span> <span class="code-num">1</span>: std::cerr &lt;&lt; <span class="code-string">"[WARN] "</span> &lt;&lt; msg &lt;&lt; std::endl; <span class="code-keyword">break</span>;
+            <span class="code-keyword">case</span> <span class="code-num">2</span>: std::cerr &lt;&lt; <span class="code-string">"[ERROR] "</span> &lt;&lt; msg &lt;&lt; std::endl; <span class="code-keyword">break</span>;
+            <span class="code-keyword">default</span>: std::cout &lt;&lt; msg &lt;&lt; std::endl;
+        }
+    }
+};</code></pre>
+
+        <h3>5.2. Основная часть</h3>
+
+        <div class="task-block">
+            <h4>Часть А. Измерение метрик в Visual Studio (с использованием CppDepend / Parasoft C++test)</h4>
+            <ol>
+                <li>Откройте решение в Visual Studio.</li>
+                <li>Запустите анализ кода с помощью выбранного плагина (например, в CppDepend: <code>CppDepend → Analyze Solution</code>).</li>
+                <li>Сформируйте отчёт по метрикам. Зафиксируйте значения для каждого метода и класса:
+                    <ul>
+                        <li>цикломатическая сложность;</li>
+                        <li>количество строк кода (LOC);</li>
+                        <li>индекс сопровождаемости (MI);</li>
+                        <li>сцепление (Coupling) и связность (LCOM), если доступны.</li>
+                    </ul>
+                </li>
+                <li>Сохраните отчёт (экспорт в HTML/CSV) для последующего сравнения.</li>
+            </ol>
+        </div>
+
+        <div class="task-block">
+            <h4>Часть Б. Измерение метрик в Eclipse (Metriculator / CodeMR)</h4>
+            <ol>
+                <li>Откройте тот же C++-проект в Eclipse.</li>
+                <li>Активируйте плагин Metriculator: в контекстном меню проекта выберите <code>Metriculator → Show Metrics</code> (или аналогичную команду).</li>
+                <li>Просмотрите отчёт. Зафиксируйте те же метрики, что и в части А (цикломатическая сложность, LOC, количество параметров, сцепление).</li>
+                <li>При использовании CodeMR: <code>Right-click on project → CodeMR Analysis → Extract Model</code>, затем просмотрите метрики в представлении CodeMR.</li>
+                <li>Сохраните отчёт.</li>
+            </ol>
+        </div>
+
+        <div class="task-block">
+            <h4>Часть В. Сравнительный анализ</h4>
+            <ol>
+                <li>Сопоставьте значения метрик, полученные в Visual Studio и Eclipse. Оформите сравнительную таблицу.</li>
+                <li>Объясните возможные расхождения (разные определения метрик, разные уровни агрегации, особенности плагинов).</li>
+                <li>На основе метрик определите методы/классы с наибольшей сложностью и наименьшей сопровождаемостью. Предложите конкретные шаги рефакторинга (например, выделение методов, замена условных операторов полиморфизмом, уменьшение связности).</li>
+            </ol>
+        </div>
+
+        <h4>Пример сравнительной таблицы</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th>Метод / Класс</th>
+                    <th>Цикломатическая сложность (VS)</th>
+                    <th>Цикломатическая сложность (Eclipse)</th>
+                    <th>LOC (VS)</th>
+                    <th>LOC (Eclipse)</th>
+                    <th>Примечание</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>DataProcessor::process</code></td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><code>Validator::check</code></td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><code>Reporter::report</code></td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td>…</td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>5.3. Варианты заданий (для самостоятельной проработки)</h3>
+        <div class="variant">
+            <p><strong>Вариант 1:</strong> Использовать собственный C++-проект (лабораторные работы по программированию) и провести полный цикл измерений.</p>
+        </div>
+        <div class="variant">
+            <p><strong>Вариант 2:</strong> Сравнить метрики для двух версий одного алгоритма (например, итеративная и рекурсивная реализация) и сделать вывод о влиянии стиля на сложность.</p>
+        </div>
+        <div class="variant">
+            <p><strong>Вариант 3:</strong> Проанализировать код, сгенерированный автоматически (например, из UML-диаграммы), и оценить его качество по метрикам.</p>
+        </div>
+    </section>
+
+    <!-- ==================== 6. ОТЧЁТ ==================== -->
+    <section>
+        <h2>6. Содержание отчёта</h2>
+        <ol>
+            <li>Титульный лист.</li>
+            <li>Цель и задачи работы.</li>
+            <li>Краткое описание используемых инструментов (плагинов) в каждой IDE.</li>
+            <li>Листинг исследуемого C++-кода.</li>
+            <li>Результаты измерений в Visual Studio (таблица или скриншот отчёта).</li>
+            <li>Результаты измерений в Eclipse (таблица или скриншот отчёта).</li>
+            <li>Сравнительная таблица метрик и анализ расхождений.</li>
+            <li>Выводы о качестве кода и рекомендации по рефакторингу.</li>
+            <li>Ответы на контрольные вопросы (по указанию преподавателя).</li>
+        </ol>
+    </section>
+
+    <!-- ==================== 7. КОНТРОЛЬНЫЕ ВОПРОСЫ ==================== -->
+    <section>
+        <h2>7. Контрольные вопросы</h2>
+        <ol class="question-list">
+            <li>Почему встроенная функция <code>Calculate Code Metrics</code> в Visual Studio не работает для C++-проектов? Какие альтернативы существуют?</li>
+            <li>Как рассчитывается цикломатическая сложность? Какое пороговое значение считается критическим для метода и почему?</li>
+            <li>Что показывает индекс сопровождаемости? Какие метрики влияют на его значение?</li>
+            <li>В чём разница между связностью (cohesion) и сцеплением (coupling)? Какие значения считаются «хорошими»?</li>
+            <li>Какие метрики Холстеда вы знаете? Как они могут помочь в оценке тестируемости программы?</li>
+            <li>С какими трудностями вы столкнулись при установке и настройке плагинов для измерения метрик в Eclipse и Visual Studio?</li>
+        </ol>
+    </section>
+
+    <!-- ==================== 8. КРИТЕРИИ ==================== -->
+    <section>
+        <h2>8. Критерии оценки</h2>
+        <ul class="criteria-list">
+            <li>
+                <span>Корректность установки и настройки инструментов</span>
+                <span class="weight">20%</span>
+            </li>
+            <li>
+                <span>Полнота и достоверность измерений в обеих средах</span>
+                <span class="weight">30%</span>
+            </li>
+            <li>
+                <span>Качество сравнительного анализа и обоснованность выводов</span>
+                <span class="weight">30%</span>
+            </li>
+            <li>
+                <span>Оформление отчёта и ответы на контрольные вопросы</span>
+                <span class="weight">20%</span>
+            </li>
+        </ul>
+    </section>
+
+    <div class="success-box">
+        <strong>✓ Итог:</strong> Данное задание позволяет студентам не только освоить конкретные инструменты, но и понять, что выбор среды разработки и плагинов влияет на доступный набор метрик, а интерпретация результатов требует учёта особенностей реализации анализаторов.
+    </div>
+
+    <footer>
+        Лабораторная работа по дисциплине «Метрики и качество программного обеспечения» · 2–3 курс · C++ · Visual Studio &amp; Eclipse
+    </footer>
+
+</div>
+</body>
+</html>
