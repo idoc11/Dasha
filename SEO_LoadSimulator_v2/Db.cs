@@ -51,19 +51,78 @@ namespace SEO_LoadSimulator
         public const string RoleCalc = "Расчётчик";
         public const string RoleAdmin = "Администратор";
 
-        readonly string _cs;
+        string _cs;
 
         public AppDb(string cs)
         {
             _cs = cs;
         }
 
-        public static AppDb Default() =>
-            new AppDb(
-                Environment.GetEnvironmentVariable("SIM_DB")
-                    ?? "Host=localhost;Database=simdb;"
-                        + "Username=postgres;Password=postgres"
-            );
+        /// <summary>
+        /// Файл со строкой подключения рядом с программой.
+        /// </summary>
+        public static string ConfigPath =>
+            Path.Combine(AppContext.BaseDirectory, "подключение.txt");
+
+        // строка подключения: переменная SIM_DB, затем файл
+        // «подключение.txt», затем значение по умолчанию
+        public static AppDb Default()
+        {
+            string? cs = Environment.GetEnvironmentVariable("SIM_DB");
+            if (
+                string.IsNullOrWhiteSpace(cs)
+                && File.Exists(ConfigPath)
+            )
+                cs = File.ReadAllLines(ConfigPath)
+                    .Select(l => l.Trim())
+                    .FirstOrDefault(l => l.Length > 0 && l[0] != '#');
+            if (string.IsNullOrWhiteSpace(cs))
+                cs =
+                    "Host=localhost;Database=simdb;"
+                    + "Username=postgres;Password=postgres";
+            return new AppDb(cs);
+        }
+
+        public string ServerUser =>
+            new NpgsqlConnectionStringBuilder(_cs).Username ?? "";
+
+        /// <summary>Проверяет подключение к серверу.</summary>
+        public void Check()
+        {
+            using var c = Open();
+        }
+
+        /// <summary>
+        /// Задаёт пароль пользователя PostgreSQL, проверяет
+        /// подключение и сохраняет строку в файл «подключение.txt».
+        /// </summary>
+        public void SetServerPassword(string password)
+        {
+            var b = new NpgsqlConnectionStringBuilder(_cs)
+            {
+                Password = password,
+            };
+            var old = _cs;
+            _cs = b.ConnectionString;
+            try
+            {
+                Check();
+            }
+            catch
+            {
+                _cs = old;
+                throw;
+            }
+            try
+            {
+                File.WriteAllText(
+                    ConfigPath,
+                    _cs + Environment.NewLine
+                );
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
 
         NpgsqlConnection Open()
         {

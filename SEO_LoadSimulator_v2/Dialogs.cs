@@ -80,6 +80,28 @@ namespace SEO_LoadSimulator
                 MessageBoxIcon.Error
             );
 
+        public static bool IsBadPassword(Npgsql.PostgresException ex) =>
+            ex.SqlState == "28P01" || ex.SqlState == "28000";
+
+        // понятный текст по коду ошибки: сообщения сервера до входа
+        // могут прийти в другой кодировке и не читаться
+        public static string DbMessage(Npgsql.PostgresException ex) =>
+            ex.SqlState switch
+            {
+                "28P01" or "28000" =>
+                    "Сервер PostgreSQL не принял пароль пользователя "
+                        + "базы данных. Укажите верный пароль.",
+                "3D000" =>
+                    "База данных simdb не найдена. Создайте её и "
+                        + "выполните скрипты sql/sim_schema.sql и "
+                        + "sql/sim_seed.sql.",
+                "42P01" =>
+                    "В базе данных нет таблиц программы. Выполните "
+                        + "скрипты sql/sim_schema.sql и "
+                        + "sql/sim_seed.sql.",
+                _ => "Ошибка базы данных: " + ex.MessageText,
+            };
+
         // обращение к БД: при сбое показывается сообщение, программа не
         // закрывается
         public static bool Try(Action a)
@@ -92,7 +114,7 @@ namespace SEO_LoadSimulator
             catch (Npgsql.PostgresException ex)
             {
                 // сервер ответил ошибкой (нарушено ограничение и т. п.)
-                Error("Ошибка базы данных: " + ex.MessageText);
+                Error(DbMessage(ex));
                 return false;
             }
             catch (Npgsql.NpgsqlException)
@@ -100,9 +122,8 @@ namespace SEO_LoadSimulator
                 // сервер недоступен или строка подключения неверна
                 Error(
                     "Нет связи с базой данных. Проверьте, что сервер "
-                        + "PostgreSQL запущен и строка подключения "
-                        + "SIM_DB "
-                        + "указана верно."
+                        + "PostgreSQL запущен и строка подключения в "
+                        + "файле «подключение.txt» указана верно."
                 );
                 return false;
             }
@@ -121,7 +142,9 @@ namespace SEO_LoadSimulator
             Width = 340,
             Font = UI.Normal,
         };
-        public string Value => _text.Text.Trim();
+        bool _password;
+        public string Value =>
+            _password ? _text.Text : _text.Text.Trim();
 
         InputBox(
             string title,
@@ -135,7 +158,9 @@ namespace SEO_LoadSimulator
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
             MinimizeBox = false;
-            ClientSize = new Size(380, 130);
+            int lines = prompt.Split('\n').Length;
+            ClientSize = new Size(380, 90 + 20 * lines);
+            _password = password;
             _text.Text = initial;
             _text.UseSystemPasswordChar = password;
             var p = new FlowLayoutPanel
@@ -269,6 +294,8 @@ namespace SEO_LoadSimulator
                 UI.Error("Введите логин и пароль.");
                 return;
             }
+            if (!Connect())
+                return;
             AppUser? u = null;
             if (
                 !UI.Try(
@@ -288,6 +315,42 @@ namespace SEO_LoadSimulator
             }
             User = u;
             DialogResult = DialogResult.OK;
+        }
+
+        // проверка подключения; если сервер не принял пароль
+        // PostgreSQL, программа запрашивает его и сохраняет
+        bool Connect()
+        {
+            Action step = _db.Check;
+            while (true)
+            {
+                try
+                {
+                    step();
+                    return true;
+                }
+                catch (Npgsql.PostgresException ex)
+                    when (UI.IsBadPassword(ex))
+                {
+                    var pw = InputBox.Ask(
+                        this,
+                        "Подключение к PostgreSQL",
+                        "Сервер не принял пароль. Введите "
+                            + "пароль\nпользователя PostgreSQL «"
+                            + _db.ServerUser
+                            + "»:",
+                        "",
+                        true
+                    );
+                    if (pw == null)
+                        return false;
+                    step = () => _db.SetServerPassword(pw);
+                }
+                catch (Exception)
+                {
+                    return UI.Try(step);
+                }
+            }
         }
     }
 

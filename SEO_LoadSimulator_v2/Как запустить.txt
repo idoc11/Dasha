@@ -3,8 +3,10 @@
 1. Создать базу и загрузить данные (в папке проекта):
    createdb -U postgres simdb
    psql -U postgres -d simdb -f sql/sim_schema.sql -f sql/sim_seed.sql
-2. Если у пользователя postgres другой пароль, задать строку подключения:
-   set SIM_DB=Host=localhost;Database=simdb;Username=postgres;Password=ВАШ_ПАРОЛЬ
+2. Если у пользователя postgres другой пароль (не «postgres»), программа
+   при входе сама попросит его ввести и запомнит в файле «подключение.txt»
+   рядом с программой (строку подключения можно задать и вручную в этом
+   файле или в переменной среды SIM_DB).
 3. Запустить в папке проекта:  dotnet run
    (или собрать исполняемый файл: dotnet publish -c Release -r win-x64 --self-contained)
 
