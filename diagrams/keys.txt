@@ -1,0 +1,7 @@
+app_user|role_id|FOREIGN KEY|
+scenario|user_id|FOREIGN KEY|
+sim_run|user_id|FOREIGN KEY|
+app_user|user_id|PRIMARY KEY|
+scenario|scenario_id|PRIMARY KEY|
+sim_run|run_id|PRIMARY KEY|
+user_role|role_id|PRIMARY KEY|

@@ -1,5 +1,6 @@
 // Строка подключения берётся из переменной SIM_DB, иначе – значение по умолчанию.
-using SEO_LoadSimulator; using Npgsql;
+// Перед запуском базу заполняют заново: sql/sim_schema.sql, sql/sim_seed.sql.
+using SEO_LoadSimulator; using Microsoft.Data.SqlClient;
 var db = AppDb.Default();
 int n = 0, fail = 0;
 void T(string name, bool ok) { n++; if (!ok) fail++; Console.WriteLine((ok ? "PASS " : "FAIL ") + name); }
@@ -17,7 +18,7 @@ T("повторное сохранение обновляет, а не дубл�
 var other = db.GetScenarios(adm).First(s => s.Name.StartsWith("Расчётная нагрузка 1000, 27"));
 T("расчётчик не может удалить чужой сценарий", !db.DeleteScenario(other.Id, calc));
 T("удаление своего сценария", db.DeleteScenario(mine.First(s => s.Name == "Проверка").Id, calc));
-bool chk; try { p.Windows = 150; db.SaveScenario(calc.Id, "Плохой", p); chk = false; } catch (PostgresException e) { chk = e.SqlState == "23514"; } p.Windows = 24;
+bool chk; try { p.Windows = 150; db.SaveScenario(calc.Id, "Плохой", p); chk = false; } catch (SqlException e) { chk = e.Number == 547; } p.Windows = 24;
 T("CHECK: 150 окон в БД не записываются", chk);
 var res = Simulator.RunMany(p, 100, 2026, 95); int before = db.GetRuns(calc).Count; db.SaveRun(calc.Id, p, res, res.OkShare >= 95);
 T("запись расчёта в историю", db.GetRuns(calc).Count == before + 1);
@@ -38,6 +39,6 @@ db.SetUserActive(t1.Id, true); T("разблокированный входит"
 T("сброс пароля", db.ResetPassword(t1.Id, "newpass1") == "" && db.Authenticate("test1", "newpass1") != null && db.Authenticate("test1", "secret1") == null);
 T("пароль хранится как хеш", !db.GetUsers().Any(u => u.Login == "secret1") && AppDb.VerifyPassword("x", "мусор") == false);
 bool sqli = db.Authenticate("admin' --", "x") == null; T("SQL-инъекция в логине не проходит", sqli);
-try { new AppDb("Host=127.0.0.1;Port=5999;Database=simdb;Username=postgres;Password=postgres;Timeout=3").Authenticate("calc1", "Demo123!"); T("нет связи с БД -> исключение", false); }
+try { new AppDb("Server=127.0.0.1,5999;Database=simdb;User Id=sa;Password=x;Connect Timeout=3;TrustServerCertificate=true").Authenticate("calc1", "Demo123!"); T("нет связи с БД -> исключение", false); }
 catch (Exception e) { T("нет связи с БД -> исключение (" + e.GetType().Name + ")", true); }
 Console.WriteLine($"Итого: {n - fail} из {n}");

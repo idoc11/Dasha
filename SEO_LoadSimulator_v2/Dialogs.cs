@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Data.SqlClient;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -80,26 +81,27 @@ namespace SEO_LoadSimulator
                 MessageBoxIcon.Error
             );
 
-        public static bool IsBadPassword(Npgsql.PostgresException ex) =>
-            ex.SqlState == "28P01" || ex.SqlState == "28000";
+        // сервер недоступен: не найден, не запущен, истекло время
+        public static bool IsNoServer(SqlException ex) =>
+            ex.Class >= 20 || ex.Number is -2 or -1 or 2 or 53 or 26;
 
-        // понятный текст по коду ошибки: сообщения сервера до входа
-        // могут прийти в другой кодировке и не читаться
-        public static string DbMessage(Npgsql.PostgresException ex) =>
-            ex.SqlState switch
+        // понятный текст по номеру ошибки SQL Server
+        public static string DbMessage(SqlException ex) =>
+            ex.Number switch
             {
-                "28P01" or "28000" =>
-                    "Сервер PostgreSQL не принял пароль пользователя "
-                        + "базы данных. Укажите верный пароль.",
-                "3D000" =>
-                    "База данных simdb не найдена. Создайте её и "
-                        + "выполните скрипты sql/sim_schema.sql и "
+                18456 =>
+                    "Сервер SQL Server отклонил вход. Проверьте "
+                        + "способ входа в строке подключения (файл "
+                        + "«подключение.txt»).",
+                4060 =>
+                    "База данных simdb не найдена. Создайте её "
+                        + "скриптами sql/sim_schema.sql и "
                         + "sql/sim_seed.sql.",
-                "42P01" =>
+                208 =>
                     "В базе данных нет таблиц программы. Выполните "
                         + "скрипты sql/sim_schema.sql и "
                         + "sql/sim_seed.sql.",
-                _ => "Ошибка базы данных: " + ex.MessageText,
+                _ => "Ошибка базы данных: " + ex.Message,
             };
 
         // обращение к БД: при сбое показывается сообщение, программа не
@@ -111,20 +113,20 @@ namespace SEO_LoadSimulator
                 a();
                 return true;
             }
-            catch (Npgsql.PostgresException ex)
-            {
-                // сервер ответил ошибкой (нарушено ограничение и т. п.)
-                Error(DbMessage(ex));
-                return false;
-            }
-            catch (Npgsql.NpgsqlException)
+            catch (SqlException ex) when (IsNoServer(ex))
             {
                 // сервер недоступен или строка подключения неверна
                 Error(
                     "Нет связи с базой данных. Проверьте, что сервер "
-                        + "PostgreSQL запущен и строка подключения в "
+                        + "SQL Server запущен и строка подключения в "
                         + "файле «подключение.txt» указана верно."
                 );
+                return false;
+            }
+            catch (SqlException ex)
+            {
+                // сервер ответил ошибкой (нарушено ограничение и т. п.)
+                Error(DbMessage(ex));
                 return false;
             }
             catch (Exception ex)
@@ -317,8 +319,8 @@ namespace SEO_LoadSimulator
             DialogResult = DialogResult.OK;
         }
 
-        // проверка подключения; если сервер не принял пароль
-        // PostgreSQL, программа запрашивает его и сохраняет
+        // проверка подключения; если сервер не найден, программа
+        // запрашивает имя сервера SQL Server и сохраняет его
         bool Connect()
         {
             Action step = _db.Check;
@@ -329,22 +331,21 @@ namespace SEO_LoadSimulator
                     step();
                     return true;
                 }
-                catch (Npgsql.PostgresException ex)
-                    when (UI.IsBadPassword(ex))
+                catch (SqlException ex) when (UI.IsNoServer(ex))
                 {
-                    var pw = InputBox.Ask(
+                    var server = InputBox.Ask(
                         this,
-                        "Подключение к PostgreSQL",
-                        "Сервер не принял пароль. Введите "
-                            + "пароль\nпользователя PostgreSQL «"
-                            + _db.ServerUser
-                            + "»:",
-                        "",
-                        true
+                        "Подключение к SQL Server",
+                        "Нет связи с сервером «"
+                            + _db.ServerName
+                            + "».\nВведите имя сервера SQL Server, "
+                            + "например\nlocalhost или "
+                            + "(localdb)\\MSSQLLocalDB:",
+                        _db.ServerName
                     );
-                    if (pw == null)
+                    if (string.IsNullOrEmpty(server))
                         return false;
-                    step = () => _db.SetServerPassword(pw);
+                    step = () => _db.SetServer(server);
                 }
                 catch (Exception)
                 {

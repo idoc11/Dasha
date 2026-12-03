@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
-using Npgsql;
+using Microsoft.Data.SqlClient;
 
 namespace SEO_LoadSimulator
 {
@@ -78,13 +78,15 @@ namespace SEO_LoadSimulator
                     .FirstOrDefault(l => l.Length > 0 && l[0] != '#');
             if (string.IsNullOrWhiteSpace(cs))
                 cs =
-                    "Host=localhost;Database=simdb;"
-                    + "Username=postgres;Password=postgres";
+                    "Server=.\\SQLEXPRESS;Database=simdb;"
+                    + "Integrated Security=true;"
+                    + "TrustServerCertificate=true";
             return new AppDb(cs);
         }
 
-        public string ServerUser =>
-            new NpgsqlConnectionStringBuilder(_cs).Username ?? "";
+        /// <summary>Имя сервера из строки подключения.</summary>
+        public string ServerName =>
+            new SqlConnectionStringBuilder(_cs).DataSource;
 
         /// <summary>Проверяет подключение к серверу.</summary>
         public void Check()
@@ -93,14 +95,14 @@ namespace SEO_LoadSimulator
         }
 
         /// <summary>
-        /// Задаёт пароль пользователя PostgreSQL, проверяет
-        /// подключение и сохраняет строку в файл «подключение.txt».
+        /// Задаёт имя сервера SQL Server, проверяет подключение и
+        /// сохраняет строку в файл «подключение.txt».
         /// </summary>
-        public void SetServerPassword(string password)
+        public void SetServer(string server)
         {
-            var b = new NpgsqlConnectionStringBuilder(_cs)
+            var b = new SqlConnectionStringBuilder(_cs)
             {
-                Password = password,
+                DataSource = server,
             };
             var old = _cs;
             _cs = b.ConnectionString;
@@ -124,20 +126,20 @@ namespace SEO_LoadSimulator
             catch (UnauthorizedAccessException) { }
         }
 
-        NpgsqlConnection Open()
+        SqlConnection Open()
         {
-            var c = new NpgsqlConnection(_cs);
+            var c = new SqlConnection(_cs);
             c.Open();
             return c;
         }
 
-        static NpgsqlCommand Q(
-            NpgsqlConnection c,
+        static SqlCommand Q(
+            SqlConnection c,
             string sql,
             params object?[] p
         )
         {
-            var cmd = new NpgsqlCommand(sql, c);
+            var cmd = new SqlCommand(sql, c);
             for (int i = 0; i + 1 < p.Length; i += 2)
                 cmd.Parameters.AddWithValue(
                     (string)p[i]!,
@@ -215,9 +217,10 @@ namespace SEO_LoadSimulator
             using var c = Open();
             using var cmd = Q(
                 c,
-                "select u.user_id, u.login, u.full_name, u.role_name, "
-                    + "u.password_hash from app_user u "
-                    + "where u.login = @l and u.is_active",
+                "select u.user_id, u.login, u.full_name, "
+                    + "r.role_name, u.password_hash from app_user u "
+                    + "join user_role r on r.role_id = u.role_id "
+                    + "where u.login = @l and u.is_active = 1",
                 "l",
                 login
             );
@@ -238,7 +241,7 @@ namespace SEO_LoadSimulator
             + "close_hour, priv_pct, appt_pct, noshow_pct, norm_min, "
             + "dist, seed, stress, runs";
 
-        static SimParams ReadParams(NpgsqlDataReader r, int o) =>
+        static SimParams ReadParams(SqlDataReader r, int o) =>
             new SimParams
             {
                 PerDay = r.GetInt32(o),
@@ -307,16 +310,17 @@ namespace SEO_LoadSimulator
             using var c = Open();
             using var cmd = Q(
                 c,
-                "insert into scenario(user_id, name, "
+                "update scenario set per_day = @pd, peak_k = @pk, "
+                    + "service_min = @sm, windows = @w, open_hour = "
+                    + "@oh, close_hour = @ch, priv_pct = @pr, "
+                    + "appt_pct = @ap, noshow_pct = @ns, norm_min = "
+                    + "@nm, dist = @d, seed = @sd, stress = @st, "
+                    + "runs = @rn where user_id = @u and name = @n; "
+                    + "if @@ROWCOUNT = 0 insert into scenario(user_id, "
+                    + "name, "
                     + ParamCols
                     + ") values (@u, @n, @pd, @pk, @sm, @w, @oh, @ch, "
-                    + "@pr, @ap, @ns, @nm, @d, @sd, @st, @rn) "
-                    + "on conflict (user_id, name) do update set "
-                    + "per_day = @pd, peak_k = @pk, service_min = @sm, "
-                    + "windows = @w, open_hour = @oh, "
-                    + "close_hour = @ch, priv_pct = @pr, appt_pct = "
-                    + "@ap, noshow_pct = @ns, norm_min = @nm, dist = "
-                    + "@d, seed = @sd, stress = @st, runs = @rn",
+                    + "@pr, @ap, @ns, @nm, @d, @sd, @st, @rn)",
                 Join(ParamValues(p), "u", userId, "n", name)
             );
             cmd.ExecuteNonQuery();
@@ -423,7 +427,7 @@ namespace SEO_LoadSimulator
             if (verdict != null)
                 where.Add("s.verdict = @v");
             string sql =
-                "select s.run_id, s.run_at, u.full_name, "
+                "select top (@lim) s.run_id, s.run_at, u.full_name, "
                 + ParamCols
                     .Replace("per_day", "s.per_day")
                     .Replace("peak_k", "s.peak_k")
@@ -435,7 +439,7 @@ namespace SEO_LoadSimulator
                         ? "where " + string.Join(" and ", where) + " "
                         : ""
                 )
-                + "order by s.run_at desc limit @lim";
+                + "order by s.run_at desc";
             var res = new List<RunRow>();
             using var c = Open();
             using var cmd = Q(
@@ -489,9 +493,10 @@ namespace SEO_LoadSimulator
             using var c = Open();
             using var cmd = Q(
                 c,
-                "select u.user_id, u.login, u.full_name, u.role_name, "
-                    + "u.is_active from app_user u order by "
-                    + "u.role_name, u.user_id"
+                "select u.user_id, u.login, u.full_name, r.role_name, "
+                    + "u.is_active from app_user u join user_role r on "
+                    + "r.role_id = u.role_id order by r.role_id desc, "
+                    + "u.user_id"
             );
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -526,8 +531,8 @@ namespace SEO_LoadSimulator
                 using var cmd = Q(
                     c,
                     "insert into app_user(login, password_hash, "
-                        + "full_name, role_name) values (@l, @h, @f, "
-                        + "@r)",
+                        + "full_name, role_id) select @l, @h, @f, "
+                        + "role_id from user_role where role_name = @r",
                     "l",
                     login.Trim(),
                     "h",
@@ -540,7 +545,8 @@ namespace SEO_LoadSimulator
                 cmd.ExecuteNonQuery();
                 return "";
             }
-            catch (PostgresException ex) when (ex.SqlState == "23505")
+            catch (SqlException ex)
+                when (ex.Number == 2627 || ex.Number == 2601)
             {
                 return "Пользователь с таким логином уже есть.";
             }

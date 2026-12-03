@@ -16,6 +16,7 @@ class LoginForm <<Form>> {
   - _pass : TextBox
   + User : AppUser?
   - Submit() : void
+  - Connect() : bool
 }
 class MainForm <<Form>> {
   - Target : double = 95
@@ -60,6 +61,9 @@ class AppDb {
   + RoleCalc : string
   + RoleAdmin : string
   - _cs : string
+  + ServerName : string
+  + Check() : void
+  + SetServer(server) : void
   + {static} HashPassword(password) : string
   + {static} VerifyPassword(password, stored) : bool
   + Authenticate(login, password) : AppUser?
